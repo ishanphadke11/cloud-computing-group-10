@@ -1,9 +1,11 @@
 from aws_cdk import Stack, CfnOutput, aws_lambda as _lambda
 from constructs import Construct
+from .storage import Storage
 
 class CloudComputingGroup10Stack(Stack):
     def __init__(self, scope: Construct, construct_id: str, **kwargs) -> None:
         super().__init__(scope, construct_id, **kwargs)
+        self.storage = Storage(self, "Storage")
         fn = _lambda.Function(
             self, "HelloFn",
             runtime=_lambda.Runtime.PYTHON_3_12,
