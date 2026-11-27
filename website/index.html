@@ -1,0 +1,581 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stock Sentiment</title>
+
+<style>
+    * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+    }
+
+    body {
+        background: #0c0d10;
+        color: #e8e9ed;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        font-size: 14px;
+    }
+
+    .container {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 48px 28px;
+    }
+
+    header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-bottom: 24px;
+        border-bottom: 1px solid #24262d;
+    }
+
+    header h1 {
+        font-size: 16px;
+        font-weight: 500;
+        letter-spacing: -0.3px;
+    }
+
+    .status {
+        color: #777b86;
+        font-size: 12px;
+    }
+
+    /* TOP DASHBOARD */
+
+    .dashboard-top {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
+        margin: 48px 0 44px;
+        align-items: stretch;
+    }
+
+    .search-section {
+        padding-top: 4px;
+    }
+
+    .section-label {
+        display: block;
+        color: #8b8e99;
+        font-size: 12px;
+        margin-bottom: 12px;
+    }
+
+    .search {
+        display: flex;
+        width: 100%;
+        max-width: 520px;
+        height: 46px;
+        border: 1px solid #30333d;
+        border-radius: 6px;
+        background: #13151a;
+        overflow: hidden;
+    }
+
+    .search:focus-within {
+        border-color: #777f99;
+    }
+
+    input {
+        flex: 1;
+        min-width: 0;
+        background: transparent;
+        border: none;
+        outline: none;
+        color: #f1f1f3;
+        padding: 0 15px;
+        font-size: 14px;
+    }
+
+    input::placeholder {
+        color: #626672;
+    }
+
+    button {
+        background: #e5e7eb;
+        color: #111216;
+        border: none;
+        padding: 0 20px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    button:hover {
+        background: #ffffff;
+    }
+
+    button:disabled {
+        opacity: 0.5;
+        cursor: wait;
+    }
+
+    .message {
+        color: #c58d8d;
+        font-size: 12px;
+        margin-top: 12px;
+    }
+
+    
+/* SENTIMENT PREVIEW */
+
+.sentiment-panel {
+    background: #13151a;
+    border: 1px solid #30333d;
+    border-radius: 8px;
+    padding: 24px;
+    min-height: 190px;
+}
+
+.panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 28px;
+}
+
+.panel-header h2 {
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 0.3px;
+    color: #e5e6eb;
+}
+
+.signal-types {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+}
+
+.signal-type {
+    text-align: center;
+    padding: 15px 8px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    opacity: 0.85;
+}
+
+.bullish {
+    color: #75bd91;
+    background: #17271f;
+    border: 1px solid #294c37;
+}
+
+.bearish {
+    color: #d27d7d;
+    background: #2a1b1d;
+    border: 1px solid #4c2c30;
+}
+
+.hold {
+    color: #c4a66f;
+    background: #292418;
+    border: 1px solid #4b3e25;
+}
+
+    .panel-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+    }
+
+    .panel-header h2 {
+        font-size: 12px;
+        font-weight: 500;
+        letter-spacing: 0.5px;
+        color: #d9dbe2;
+    }
+
+    .coming-soon {
+        color: #c5a36c;
+        background: #292318;
+        border: 1px solid #493b25;
+        border-radius: 4px;
+        padding: 5px 8px;
+        font-size: 10px;
+        letter-spacing: 0.4px;
+    }
+
+    .signal-box {
+        background: #191c23;
+        border: 1px solid #292d37;
+        border-radius: 6px;
+        padding: 17px;
+        margin-bottom: 17px;
+    }
+
+    .signal-label {
+        color: #858a97;
+        font-size: 10px;
+        letter-spacing: 0.7px;
+        margin-bottom: 10px;
+    }
+
+    .signal-value {
+        font-size: 25px;
+        font-weight: 500;
+        color: #777b86;
+        letter-spacing: -0.6px;
+    }
+
+    .signal-description {
+        color: #777b86;
+        font-size: 11px;
+        margin-top: 6px;
+    }
+
+    .signal-types {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        margin-top: 16px;
+    }
+
+    .signal-type {
+        text-align: center;
+        padding: 9px 4px;
+        border-radius: 5px;
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.3px;
+        opacity: 0.65;
+    }
+
+    .bullish {
+        color: #75bd91;
+        background: #17271f;
+        border: 1px solid #294c37;
+    }
+
+    .bearish {
+        color: #d27d7d;
+        background: #2a1b1d;
+        border: 1px solid #4c2c30;
+    }
+
+    .hold {
+        color: #c4a66f;
+        background: #292418;
+        border: 1px solid #4b3e25;
+    }
+
+    .metrics {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 15px 20px;
+    }
+
+    .metric {
+        border-top: 1px solid #292c35;
+        padding-top: 11px;
+    }
+
+    .metric-label {
+        color: #777b86;
+        font-size: 10px;
+        letter-spacing: 0.4px;
+        margin-bottom: 6px;
+    }
+
+    .metric-value {
+        color: #b5b8c2;
+        font-size: 12px;
+    }
+
+    /* HEADLINES */
+
+    .results-section {
+        margin-top: 8px;
+    }
+
+    .results-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 14px;
+        border-bottom: 1px solid #24262d;
+    }
+
+    .results-header h2 {
+        font-size: 13px;
+        font-weight: 500;
+    }
+
+    .count {
+        color: #777b86;
+        font-size: 12px;
+    }
+
+    .article {
+        padding: 19px 0;
+        border-bottom: 1px solid #24262d;
+    }
+
+    .article-meta {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 9px;
+        color: #777b86;
+        font-size: 11px;
+    }
+
+    .article-source {
+        color: #a5a8b2;
+    }
+
+    .article h3 {
+        font-size: 14px;
+        line-height: 1.6;
+        font-weight: 400;
+        color: #e5e6eb;
+        margin-bottom: 9px;
+    }
+
+    .article a {
+        color: #858b9a;
+        font-size: 11px;
+        text-decoration: none;
+    }
+
+    .article a:hover {
+        color: #fff;
+    }
+
+    .empty {
+        padding: 36px 0;
+        color: #777b86;
+        font-size: 13px;
+    }
+
+    /* MOBILE */
+
+    @media (max-width: 700px) {
+        .container {
+            padding: 28px 18px;
+        }
+
+        .dashboard-top {
+            grid-template-columns: 1fr;
+            gap: 28px;
+            margin-top: 36px;
+        }
+
+        .search {
+            max-width: 100%;
+        }
+
+        button {
+            padding: 0 14px;
+        }
+    }
+</style>
+</head>
+
+<body>
+<div class="container">
+
+    <header>
+        <h1>Stock Sentiment</h1>
+        <span class="status">News collection</span>
+    </header>
+
+    <div class="dashboard-top">
+
+        <!-- TICKER SEARCH -->
+
+        <section class="search-section">
+            <label class="section-label" for="tickerInput">
+                STOCK TICKER
+            </label>
+
+            <div class="search">
+                <input
+                    id="tickerInput"
+                    type="text"
+                    placeholder="Search ticker..."
+                    maxlength="10"
+                    autocomplete="off"
+                >
+
+                <button id="searchButton" onclick="searchTicker()">
+                    Search
+                </button>
+            </div>
+
+            <div id="message" class="message"></div>
+        </section>
+
+        
+
+       
+<div class="sentiment-panel">
+    <div class="panel-header">
+        <h2>News Sentiment</h2>
+    </div>
+
+    <div class="signal-types">
+        <div class="signal-type bullish">Bullish</div>
+        <div class="signal-type bearish">Bearish</div>
+        <div class="signal-type hold">Hold</div>
+    </div>
+</div>
+
+
+    <!-- NEWS RESULTS -->
+
+    <section class="results-section">
+        <div class="results-header">
+            <h2 id="resultsTitle">Latest headlines</h2>
+            <span class="count" id="resultCount">—</span>
+        </div>
+
+        <div id="results">
+            <div class="empty">
+                Search for a ticker to view headlines.
+            </div>
+        </div>
+    </section>
+
+</div>
+
+<script>
+    // KEEP YOUR EXISTING DEPLOYED API GATEWAY URL HERE.
+    const API_URL = "https://u5rtvnuvch.execute-api.us-east-1.amazonaws.com";
+
+    const input = document.getElementById("tickerInput");
+    const button = document.getElementById("searchButton");
+    const results = document.getElementById("results");
+    const resultCount = document.getElementById("resultCount");
+    const resultsTitle = document.getElementById("resultsTitle");
+    const message = document.getElementById("message");
+
+    input.addEventListener("keydown", event => {
+        if (event.key === "Enter") searchTicker();
+    });
+
+    async function searchTicker() {
+        const ticker = input.value.trim().toUpperCase();
+
+        message.textContent = "";
+
+        if (!/^[A-Z0-9][A-Z0-9.-]{0,9}$/.test(ticker)) {
+            message.textContent = "Enter a valid ticker symbol.";
+            return;
+        }
+
+        if (API_URL === "YOUR_API_GATEWAY_URL") {
+            message.textContent = "API Gateway URL has not been configured.";
+            return;
+        }
+
+        button.disabled = true;
+        button.textContent = "Loading...";
+
+        results.innerHTML =
+            '<div class="empty">Fetching headlines...</div>';
+
+        resultCount.textContent = "Loading";
+        resultsTitle.textContent = ticker + " headlines";
+
+        try {
+            const response = await fetch(
+                `${API_URL.replace(/\/$/, "")}/sentiment/${encodeURIComponent(ticker)}`
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.error || "Request failed");
+            }
+
+            resultCount.textContent = `${data.posts_count} results`;
+            renderArticles(data.posts || []);
+
+        } catch (error) {
+            results.innerHTML = `
+                <div class="empty">${escapeHTML(error.message)}</div>
+            `;
+            resultCount.textContent = "Error";
+
+        } finally {
+            button.disabled = false;
+            button.textContent = "Search";
+        }
+    }
+
+    function renderArticles(posts) {
+        if (!posts.length) {
+            results.innerHTML =
+                '<div class="empty">No headlines found.</div>';
+            return;
+        }
+
+        results.innerHTML = posts.map(post => {
+            const source = escapeHTML(
+                post.publisher || post.source || "News"
+            );
+
+            const title = escapeHTML(post.text || "");
+            const date = escapeHTML(formatDate(post.published));
+            const url = safeURL(post.url);
+
+            return `
+                <article class="article">
+                    <div class="article-meta">
+                        <span class="article-source">${source}</span>
+                        <span>${date}</span>
+                    </div>
+                    <h3>${title}</h3>
+                    ${url
+                        ? `<a href="${url}" target="_blank" rel="noopener noreferrer">View article ↗</a>`
+                        : ""
+                    }
+                </article>
+            `;
+        }).join("");
+    }
+
+    function formatDate(value) {
+        if (!value) return "Date unavailable";
+
+        const date = new Date(value);
+
+        return Number.isNaN(date.getTime())
+            ? "Date unavailable"
+            : date.toLocaleString();
+    }
+
+    function safeURL(value) {
+        try {
+            const url = new URL(value);
+
+            if (url.protocol === "https:" || url.protocol === "http:") {
+                return escapeHTML(url.href);
+            }
+        } catch (_) {}
+
+        return "";
+    }
+
+    function escapeHTML(value) {
+        return String(value).replace(/[&<>"']/g, char => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
+        })[char]);
+    }
+</script>
+
+</body>
+</html>
