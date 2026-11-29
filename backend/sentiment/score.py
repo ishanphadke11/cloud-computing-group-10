@@ -22,6 +22,7 @@ ANALYZER_WORDLIST = {
     "growth": 1.8, "expansion": 1.5, "breakout": 2.2,
     "dividend": 1.5, "buyback": 2.0, "approval": 2.0, "approved": 2.0,
     "partnership": 1.5, "acquisition": 1.2, "momentum": 1.5,
+    "undervalue": 1.5, "undervalued": 1.5,
 
     "plunge": -3.2, "plunges": -3.2, "plunged": -3.2,
     "crash": -3.5, "crashes": -3.5, "crashed": -3.5,
@@ -47,12 +48,18 @@ ANALYZER_WORDLIST = {
     "warning": -2.0, "warns": -2.0, "weak": -1.8, "weakness": -1.8,
     "selloff": -2.5, "short": -1.2, "volatile": -1.2, "volatility": -1.2,
     "downturn": -2.2, "slowdown": -2.0, "resign": -1.8, "resigns": -1.8,
+    "risk": -2.5, "risks": -2.5, "risky": -2.5, "beware": -2.0, 
+    "concern": -1.8, "concerns": -1.8, "overvalue": -1.5, "overvalued": -1.5,
 }
 
 # These words mean nothing in a market headline so we dont give them a score
 NEUTRAL_WORDS = [
     "share", "shares", "safety", "effective", "gross", "crude",
     "interest", "credit", "debt", "free", "trust", "value", "rich",
+]
+
+EDITORIAL_WORDS = [
+    " vs ", " vs. ", "which stock", "better buy", "best stock"
 ]
 
 # Removes the suffix of a publisher from a headline
