@@ -11,7 +11,7 @@ from aws_cdk import (
 from constructs import Construct
 
 from .storage import Storage
-
+import os
 
 class CloudComputingGroup10Stack(Stack):
 
@@ -53,6 +53,19 @@ class CloudComputingGroup10Stack(Stack):
             memory_size=256,
         )
 
+        stock_search_fn = _lambda.Function(
+            self, "StockSearchFunction",
+            runtime=_lambda.Runtime.PYTHON_3_12,
+            handler="lambda_function.lambda_handler",
+            code=_lambda.Code.from_asset("backend/stock_search"),
+            timeout=Duration.seconds(10),
+            memory_size=128,
+            environment={
+                "ALPHAVANTAGE_API_KEY": os.environ.get("ALPHAVANTAGE_API_KEY", "")
+            }
+
+        )
+
         # HTTP API Gateway
         sentiment_api = apigwv2.HttpApi(
             self, "SentimentHttpApi",
@@ -72,6 +85,16 @@ class CloudComputingGroup10Stack(Stack):
                 sentiment_fn,
             ),
         )
+
+        # Stock autocomplete route
+        sentiment_api.add_routes(
+            path="/stocks/search",
+            methods=[apigwv2.HttpMethod.GET],
+            integration=integrations.HttpLambdaIntegration(
+                "StockSearchIntegration",
+                 stock_search_fn,
+    ),
+)
 
         # display the API URL after deployment
         CfnOutput(
