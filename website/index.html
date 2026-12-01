@@ -1,455 +1,221 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Stock Sentiment</title>
-
-<style>
-    * {
-        box-sizing: border-box;
-        margin: 0;
-        padding: 0;
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stock Sentiment</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #08090b;
+      --panel: #0c0d10;
+      --panel-2: #121419;
+      --line: #272a31;
+      --text: #e8e9ed;
+      --muted: #858995;
+      --green: #27b887;
+      --red: #d65d65;
+      --yellow: #b5a064;
     }
-
     body {
-        background: #0c0d10;
-        color: #e8e9ed;
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-        font-size: 14px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
     }
-
-    .container {
-        max-width: 1100px;
-        margin: 0 auto;
-        padding: 48px 28px;
-    }
-
+    .container { width: min(100% - 32px, 900px); margin: 0 auto; padding: 34px 0 60px; }
+    .app-card { border: 1px solid var(--line); border-radius: 12px; overflow: visible; background: var(--panel); }
     header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding-bottom: 24px;
-        border-bottom: 1px solid #24262d;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 17px 20px; border-bottom: 1px solid var(--line);
     }
-
-    header h1 {
-        font-size: 16px;
-        font-weight: 500;
-        letter-spacing: -0.3px;
-    }
-
-    .status {
-        color: #777b86;
-        font-size: 12px;
-    }
-
-    /* TOP DASHBOARD */
-
-    .dashboard-top {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 24px;
-        margin: 48px 0 44px;
-        align-items: stretch;
-    }
-
-    .search-section {
-        padding-top: 4px;
-    }
-
-    .section-label {
-        display: block;
-        color: #8b8e99;
-        font-size: 12px;
-        margin-bottom: 12px;
-    }
-
-    .search {
-        display: flex;
-        width: 100%;
-        max-width: 520px;
-        height: 46px;
-        border: 1px solid #30333d;
-        border-radius: 6px;
-        background: #13151a;
-        overflow: hidden;
-    }
-
-    .search:focus-within {
-        border-color: #777f99;
-    }
-
+    header h1 { font-size: 15px; font-weight: 550; letter-spacing: -.2px; }
+    .status, .muted { color: var(--muted); font-size: 12px; }
+    .content { padding: 20px; }
+    .search-section { position: relative; margin-bottom: 22px; }
+    .section-label { display: block; color: #a1a4ad; font-size: 10px; letter-spacing: .8px; margin-bottom: 8px; }
+    .search { display: flex; height: 42px; border: 1px solid #343842; border-radius: 6px; background: #25272b; overflow: hidden; }
+    .search:focus-within { border-color: #687080; }
     input {
-        flex: 1;
-        min-width: 0;
-        background: transparent;
-        border: none;
-        outline: none;
-        color: #f1f1f3;
-        padding: 0 15px;
-        font-size: 14px;
+      flex: 1; min-width: 0; background: transparent; border: 0; outline: 0;
+      color: var(--text); padding: 0 12px; font-size: 13px; text-transform: uppercase;
+    }
+    input::placeholder { color: #9699a1; text-transform: none; }
+    button { font: inherit; cursor: pointer; }
+    #searchButton { background: #101a14; color: #45d18d; border: 0; padding: 0 17px; font-size: 12px; }
+    #searchButton:hover { background: #17271e; }
+    #searchButton:disabled { opacity: .55; cursor: wait; }
+    .suggestions {
+      display: none; position: absolute; top: 69px; left: 0; right: 0; z-index: 20;
+      background: #191c23; border: 1px solid #343842; border-radius: 7px;
+      max-height: 250px; overflow-y: auto; box-shadow: 0 12px 28px #0008;
+    }
+    .suggestion-item {
+      display: block; width: 100%; padding: 10px 12px; background: transparent; color: var(--text);
+      text-align: left; border: 0; border-bottom: 1px solid #2b2e36; font-size: 13px;
+    }
+    .suggestion-item:last-child { border-bottom: 0; }
+    .suggestion-item:hover { background: #292d37; }
+    .suggestion-item small { display: block; color: var(--muted); margin-top: 2px; font-size: 11px; }
+    .message { color: #d58b8b; font-size: 12px; margin-top: 8px; min-height: 16px; }
+    .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin: 8px 0 20px; }
+    .summary-item { min-width: 0; }
+    .summary-label { color: #a1a4ad; font-size: 11px; margin-bottom: 3px; }
+    .summary-value { font-size: 20px; line-height: 1.25; font-weight: 550; color: #a7abb5; }
+    .summary-note { color: var(--muted); font-size: 11px; margin-top: 2px; }
+    .section-heading { font-size: 12px; font-weight: 600; margin-bottom: 10px; }
+    .breakdown { margin-bottom: 19px; }
+    .breakdown-labels { display: flex; justify-content: space-between; gap: 8px; font-size: 10px; margin-bottom: 6px; }
+    .positive-text { color: var(--green); } .negative-text { color: var(--red); } .neutral-text { color: var(--yellow); }
+    .bar-track { display: flex; gap: 3px; height: 6px; }
+    .bar-track span { flex: 1; border-radius: 3px; background: #30333b; }
+    .divergence { display: inline-block; border-radius: 20px; padding: 3px 7px; background: #2c1d11; color: #e49a4d; font-size: 10px; margin: 1px 0 5px; }
+    .explanation { color: #a5a8b1; font-size: 11px; }
+    .chart-section { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 18px 0 17px; margin: 18px 0; }
+    .chart-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
+    .chart-title { font-size: 12px; font-weight: 600; }
+    .timeframes { display: flex; gap: 5px; }
+    .timeframe {
+      border: 1px solid transparent; color: var(--muted); background: transparent;
+      padding: 4px 6px; border-radius: 4px; font-size: 10px;
+    }
+    .timeframe.active { color: var(--text); border-color: #454a55; background: #1b1e25; }
+    .tradingview-chart { width: 100%; height: 430px; border-radius: 6px; overflow: hidden; }
+    .chart-loading {
+      min-height: 145px; display: grid; place-items: center; text-align: center;
+      color: var(--muted); font-size: 11px; padding: 18px;
+    }
+    .chart-footnote { color: #777c87; font-size: 10px; margin-top: 7px; }
+    .results-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 11px; border-bottom: 1px solid var(--line); }
+    .results-header h2 { font-size: 13px; font-weight: 550; }
+    .count { color: var(--muted); font-size: 11px; white-space: nowrap; }
+    .article { padding: 14px 0; border-bottom: 1px solid var(--line); }
+    .article-meta { display: flex; gap: 8px; align-items: center; margin-bottom: 5px; color: var(--muted); font-size: 10px; }
+    .article-source { color: #b2b5be; }
+    .article h3 { font-size: 13px; line-height: 1.5; font-weight: 450; color: #e5e6eb; margin-bottom: 4px; }
+    .article a { color: #a2a8b6; font-size: 10px; text-decoration: none; }
+    .article a:hover { color: #fff; }
+    .empty { padding: 28px 0; color: var(--muted); font-size: 12px; text-align: center; }
+    .load-more {
+      width: 100%; margin-top: 12px; border: 1px solid #454951; border-radius: 20px;
+      color: #d9dbe0; background: transparent; padding: 8px 12px; font-size: 11px;
+    }
+    .load-more:hover { background: #191c22; }
+    .load-more:disabled { display: none; }
+    @media (max-width: 600px) {
+      .container { width: min(100% - 20px, 900px); padding-top: 14px; }
+      .content { padding: 15px; }
+      header { padding: 14px 15px; }
+      .summary-grid { gap: 12px; }
+      .chart-header { align-items: flex-start; flex-direction: column; }
     }
 
-    input::placeholder {
-        color: #626672;
-    }
-
-    button {
-        background: #e5e7eb;
-        color: #111216;
-        border: none;
-        padding: 0 20px;
-        font-size: 13px;
-        font-weight: 600;
-        cursor: pointer;
-    }
-
-    button:hover {
-        background: #ffffff;
-    }
-
-    button:disabled {
-        opacity: 0.5;
-        cursor: wait;
-    }
-
-    .message {
-        color: #c58d8d;
-        font-size: 12px;
-        margin-top: 12px;
-    }
-
-    
-/* SENTIMENT PREVIEW */
-
-.sentiment-panel {
-    background: #13151a;
-    border: 1px solid #30333d;
-    border-radius: 8px;
-    padding: 24px;
-    min-height: 190px;
+.tradingview-chart {
+  width: 100%;
+  height: 430px;
+  border-radius: 6px;
+  overflow: hidden;
 }
 
-.panel-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 28px;
+.chart-loading {
+  min-height: 145px;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  color: var(--muted);
+  font-size: 11px;
+  padding: 18px;
 }
 
-.panel-header h2 {
-    font-size: 14px;
-    font-weight: 500;
-    letter-spacing: 0.3px;
-    color: #e5e6eb;
-}
-
-.signal-types {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 12px;
-}
-
-.signal-type {
-    text-align: center;
-    padding: 15px 8px;
-    border-radius: 6px;
-    font-size: 13px;
-    font-weight: 600;
-    letter-spacing: 0.3px;
-    opacity: 0.85;
-}
-
-.bullish {
-    color: #75bd91;
-    background: #17271f;
-    border: 1px solid #294c37;
-}
-
-.bearish {
-    color: #d27d7d;
-    background: #2a1b1d;
-    border: 1px solid #4c2c30;
-}
-
-.hold {
-    color: #c4a66f;
-    background: #292418;
-    border: 1px solid #4b3e25;
-}
-
-    .panel-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 20px;
-    }
-
-    .panel-header h2 {
-        font-size: 12px;
-        font-weight: 500;
-        letter-spacing: 0.5px;
-        color: #d9dbe2;
-    }
-
-    .coming-soon {
-        color: #c5a36c;
-        background: #292318;
-        border: 1px solid #493b25;
-        border-radius: 4px;
-        padding: 5px 8px;
-        font-size: 10px;
-        letter-spacing: 0.4px;
-    }
-
-    .signal-box {
-        background: #191c23;
-        border: 1px solid #292d37;
-        border-radius: 6px;
-        padding: 17px;
-        margin-bottom: 17px;
-    }
-
-    .signal-label {
-        color: #858a97;
-        font-size: 10px;
-        letter-spacing: 0.7px;
-        margin-bottom: 10px;
-    }
-
-    .signal-value {
-        font-size: 25px;
-        font-weight: 500;
-        color: #777b86;
-        letter-spacing: -0.6px;
-    }
-
-    .signal-description {
-        color: #777b86;
-        font-size: 11px;
-        margin-top: 6px;
-    }
-
-    .signal-types {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 8px;
-        margin-top: 16px;
-    }
-
-    .signal-type {
-        text-align: center;
-        padding: 9px 4px;
-        border-radius: 5px;
-        font-size: 10px;
-        font-weight: 600;
-        letter-spacing: 0.3px;
-        opacity: 0.65;
-    }
-
-    .bullish {
-        color: #75bd91;
-        background: #17271f;
-        border: 1px solid #294c37;
-    }
-
-    .bearish {
-        color: #d27d7d;
-        background: #2a1b1d;
-        border: 1px solid #4c2c30;
-    }
-
-    .hold {
-        color: #c4a66f;
-        background: #292418;
-        border: 1px solid #4b3e25;
-    }
-
-    .metrics {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 15px 20px;
-    }
-
-    .metric {
-        border-top: 1px solid #292c35;
-        padding-top: 11px;
-    }
-
-    .metric-label {
-        color: #777b86;
-        font-size: 10px;
-        letter-spacing: 0.4px;
-        margin-bottom: 6px;
-    }
-
-    .metric-value {
-        color: #b5b8c2;
-        font-size: 12px;
-    }
-
-    /* HEADLINES */
-
-    .results-section {
-        margin-top: 8px;
-    }
-
-    .results-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding-bottom: 14px;
-        border-bottom: 1px solid #24262d;
-    }
-
-    .results-header h2 {
-        font-size: 13px;
-        font-weight: 500;
-    }
-
-    .count {
-        color: #777b86;
-        font-size: 12px;
-    }
-
-    .article {
-        padding: 19px 0;
-        border-bottom: 1px solid #24262d;
-    }
-
-    .article-meta {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        margin-bottom: 9px;
-        color: #777b86;
-        font-size: 11px;
-    }
-
-    .article-source {
-        color: #a5a8b2;
-    }
-
-    .article h3 {
-        font-size: 14px;
-        line-height: 1.6;
-        font-weight: 400;
-        color: #e5e6eb;
-        margin-bottom: 9px;
-    }
-
-    .article a {
-        color: #858b9a;
-        font-size: 11px;
-        text-decoration: none;
-    }
-
-    .article a:hover {
-        color: #fff;
-    }
-
-    .empty {
-        padding: 36px 0;
-        color: #777b86;
-        font-size: 13px;
-    }
-
-    /* MOBILE */
-
-    @media (max-width: 700px) {
-        .container {
-            padding: 28px 18px;
-        }
-
-        .dashboard-top {
-            grid-template-columns: 1fr;
-            gap: 28px;
-            margin-top: 36px;
-        }
-
-        .search {
-            max-width: 100%;
-        }
-
-        button {
-            padding: 0 14px;
-        }
-    }
-</style>
+  </style>
 </head>
-
 <body>
-<div class="container">
-
-    <header>
+  <main class="container">
+    <div class="app-card">
+      <header>
         <h1>Stock Sentiment</h1>
         <span class="status">News collection</span>
-    </header>
+      </header>
 
-    <div class="dashboard-top">
-
-        <!-- TICKER SEARCH -->
-
+      <div class="content">
         <section class="search-section">
-            <label class="section-label" for="tickerInput">
-                STOCK TICKER
-            </label>
-
-            <div class="search">
-                <input
-                    id="tickerInput"
-                    type="text"
-                    placeholder="Search ticker..."
-                    maxlength="10"
-                    autocomplete="off"
-                >
-
-                <button id="searchButton" onclick="searchTicker()">
-                    Search
-                </button>
-            </div>
-
-            <div id="message" class="message"></div>
+          <label class="section-label" for="tickerInput">STOCK TICKER</label>
+          <div class="search">
+            <input id="tickerInput" type="text" placeholder="Search ticker..." maxlength="10" autocomplete="off">
+            <button id="searchButton" type="button">Search</button>
+          </div>
+          <div id="suggestions" class="suggestions"></div>
+          <div id="message" class="message" role="status"></div>
         </section>
 
-        
+        <section aria-label="Stock overview">
+          <div class="summary-grid">
+            <div class="summary-item">
+              <div class="summary-label">News sentiment</div>
+              <div class="summary-value" id="sentimentValue">—</div>
+              <div class="summary-note" id="sentimentNote">Sentiment analysis not connected yet</div>
+            </div>
+            <div class="summary-item">
+              <div class="summary-label">Stock price movement</div>
+              <div class="summary-value" id="priceChange">—</div>
+              <div class="summary-note" id="priceNote">Market price data not connected yet</div>
+            </div>
+          </div>
 
-       
-<div class="sentiment-panel">
-    <div class="panel-header">
-        <h2>News Sentiment</h2>
+          <div class="breakdown">
+            <div class="section-heading">Sentiment breakdown</div>
+            <div class="breakdown-labels">
+              <span class="positive-text" id="positiveLabel">Positive —</span>
+              <span class="negative-text" id="negativeLabel">Negative —</span>
+              <span class="neutral-text" id="neutralLabel">Neutral —</span>
+            </div>
+            <div class="bar-track" aria-label="Sentiment breakdown unavailable">
+              <span></span><span></span><span></span>
+            </div>
+            <div style="margin-top: 10px;">
+              <span class="divergence">Analysis preview</span>
+              <p class="explanation">Sentiment and price comparisons will appear here once the classifier and market-data endpoint are connected.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="chart-section">
+  <div class="chart-header">
+    <h2 class="chart-title" id="chartTitle">Stock Chart</h2>
+    <span class="muted">Use the chart controls to change time range</span>
+  </div>
+
+  <div id="tradingview_chart" class="tradingview-chart">
+    <div class="chart-loading">
+      Search for a ticker to load its TradingView chart.
     </div>
+  </div>
 
-    <div class="signal-types">
-        <div class="signal-type bullish">Bullish</div>
-        <div class="signal-type bearish">Bearish</div>
-        <div class="signal-type hold">Hold</div>
-    </div>
-</div>
+  <p class="chart-footnote">
+    Chart provided by TradingView. Market data and delayed quotes depend
+    on the exchange and TradingView plan.
+  </p>
+</section>
 
-
-    <!-- NEWS RESULTS -->
-
-    <section class="results-section">
-        <div class="results-header">
+        <section class="results-section">
+          <div class="results-header">
             <h2 id="resultsTitle">Latest headlines</h2>
             <span class="count" id="resultCount">—</span>
-        </div>
+          </div>
+          <div id="results">
+            <div class="empty">Search for a ticker to view headlines.</div>
+          </div>
+          <button id="loadMoreButton" class="load-more" type="button" disabled>Load More Articles</button>
+        </section>
+      </div>
+    </div>
+  </main>
 
-        <div id="results">
-            <div class="empty">
-                Search for a ticker to view headlines.
-            </div>
-        </div>
-    </section>
-
-</div>
-
-<script>
-    // KEEP YOUR EXISTING DEPLOYED API GATEWAY URL HERE.
+  <script>
+    // Keep the existing deployed API Gateway URL.
     const API_URL = "https://u5rtvnuvch.execute-api.us-east-1.amazonaws.com";
+    const PAGE_SIZE = 5;
 
     const input = document.getElementById("tickerInput");
     const button = document.getElementById("searchButton");
@@ -457,125 +223,294 @@
     const resultCount = document.getElementById("resultCount");
     const resultsTitle = document.getElementById("resultsTitle");
     const message = document.getElementById("message");
+    const suggestions = document.getElementById("suggestions");
+    const loadMoreButton = document.getElementById("loadMoreButton");
 
-    input.addEventListener("keydown", event => {
-        if (event.key === "Enter") searchTicker();
+    let searchTimeout;
+    let suggestionRequestId = 0;
+    let currentPosts = [];
+    let visibleCount = PAGE_SIZE;
+
+    input.addEventListener("input", () => {
+      clearTimeout(searchTimeout);
+      const query = input.value.trim();
+      if (query.length < 2) {
+        suggestions.style.display = "none";
+        suggestions.innerHTML = "";
+        return;
+      }
+      searchTimeout = setTimeout(() => getStockSuggestions(query), 300);
     });
 
-    async function searchTicker() {
-        const ticker = input.value.trim().toUpperCase();
+    async function getStockSuggestions(query) {
+      const requestId = ++suggestionRequestId;
+      try {
+        const response = await fetch(`${API_URL}/stocks/search?q=${encodeURIComponent(query)}`);
+        const data = await response.json();
+        if (requestId !== suggestionRequestId || input.value.trim() !== query) return;
+        if (!response.ok) throw new Error(data.error || "Stock search failed");
 
-        message.textContent = "";
-
-        if (!/^[A-Z0-9][A-Z0-9.-]{0,9}$/.test(ticker)) {
-            message.textContent = "Enter a valid ticker symbol.";
-            return;
+        const stocks = data.results || [];
+        suggestions.innerHTML = "";
+        if (!stocks.length) {
+          suggestions.style.display = "none";
+          return;
         }
 
-        if (API_URL === "YOUR_API_GATEWAY_URL") {
-            message.textContent = "API Gateway URL has not been configured.";
-            return;
-        }
+        stocks.forEach(stock => {
+          if (!stock.symbol) return;
+          const item = document.createElement("button");
+          item.type = "button";
+          item.className = "suggestion-item";
 
-        button.disabled = true;
-        button.textContent = "Loading...";
+          const title = document.createElement("span");
+          title.textContent = `${stock.symbol} — ${stock.name || "Company"}`;
+          const details = document.createElement("small");
+          details.textContent = [stock.region, stock.type].filter(Boolean).join(" · ");
 
-        results.innerHTML =
-            '<div class="empty">Fetching headlines...</div>';
+          item.append(title, details);
+          item.addEventListener("click", () => {
+            input.value = stock.symbol;
+            suggestions.style.display = "none";
+            searchTicker();
+          });
+          suggestions.appendChild(item);
+        });
 
-        resultCount.textContent = "Loading";
-        resultsTitle.textContent = ticker + " headlines";
-
-        try {
-            const response = await fetch(
-                `${API_URL.replace(/\/$/, "")}/sentiment/${encodeURIComponent(ticker)}`
-            );
-
-            const data = await response.json();
-
-            if (!response.ok) {
-                throw new Error(data.error || "Request failed");
-            }
-
-            resultCount.textContent = `${data.posts_count} results`;
-            renderArticles(data.posts || []);
-
-        } catch (error) {
-            results.innerHTML = `
-                <div class="empty">${escapeHTML(error.message)}</div>
-            `;
-            resultCount.textContent = "Error";
-
-        } finally {
-            button.disabled = false;
-            button.textContent = "Search";
-        }
+        suggestions.style.display = suggestions.children.length ? "block" : "none";
+      } catch (error) {
+        console.error("Autocomplete error:", error);
+        suggestions.style.display = "none";
+      }
     }
 
-    function renderArticles(posts) {
-        if (!posts.length) {
-            results.innerHTML =
-                '<div class="empty">No headlines found.</div>';
-            return;
+    document.addEventListener("click", event => {
+      if (!event.target.closest(".search-section")) suggestions.style.display = "none";
+    });
+
+    input.addEventListener("keydown", event => {
+      if (event.key === "Enter") {
+        suggestions.style.display = "none";
+        searchTicker();
+      }
+      if (event.key === "Escape") suggestions.style.display = "none";
+    });
+    button.addEventListener("click", searchTicker);
+
+    async function searchTicker() {
+      const ticker = input.value.trim().toUpperCase();
+      input.value = ticker;
+      message.textContent = "";
+
+      // Basic symbol-format validation; the backend remains the source of truth.
+      if (!/^[A-Z0-9][A-Z0-9.-]{0,9}$/.test(ticker)) {
+        message.textContent = "Enter a valid ticker symbol (letters, numbers, dots, or hyphens).";
+        input.focus();
+        return;
+      }
+
+      button.disabled = true;
+      button.textContent = "Loading...";
+      loadMoreButton.disabled = true;
+      currentPosts = [];
+      visibleCount = PAGE_SIZE;
+      results.innerHTML = '<div class="empty">Fetching headlines...</div>';
+      resultCount.textContent = "Loading";
+      resultsTitle.textContent = `${ticker} headlines`;
+      document.getElementById("chartTitle").textContent = `${ticker} Stock Chart`;
+      renderTradingViewChart(ticker);
+
+      try {
+        const response = await fetch(`${API_URL}/sentiment/${encodeURIComponent(ticker)}`);
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Request failed");
+
+        const posts = Array.isArray(data.posts) ? data.posts : [];
+        currentPosts = posts.slice().sort((a, b) => {
+          const dateA = Date.parse(a.published || "") || 0;
+          const dateB = Date.parse(b.published || "") || 0;
+          return dateB - dateA;
+        });
+
+        resultCount.textContent = `${data.posts_count ?? currentPosts.length} results`;
+        renderArticles();
+        if (data.sentiment_status && data.sentiment_status !== "not_implemented") {
+          document.getElementById("sentimentNote").textContent = "Sentiment data returned by API";
+        } else {
+          document.getElementById("sentimentNote").textContent = "Sentiment analysis not connected yet";
         }
+      } catch (error) {
+        results.innerHTML = `<div class="empty">${escapeHTML(error.message)}</div>`;
+        resultCount.textContent = "Error";
+      } finally {
+        button.disabled = false;
+        button.textContent = "Search";
+      }
+    }
 
-        results.innerHTML = posts.map(post => {
-            const source = escapeHTML(
-                post.publisher || post.source || "News"
-            );
+    function renderArticles() {
+      if (!currentPosts.length) {
+        results.innerHTML = '<div class="empty">No headlines found for this ticker.</div>';
+        loadMoreButton.disabled = true;
+        return;
+      }
 
-            const title = escapeHTML(post.text || "");
-            const date = escapeHTML(formatDate(post.published));
-            const url = safeURL(post.url);
+      const visiblePosts = currentPosts.slice(0, visibleCount);
+      results.innerHTML = visiblePosts.map(post => {
+        const source = escapeHTML(post.publisher || post.source || "News");
+        const title = escapeHTML(post.text || "Untitled article");
+        const date = escapeHTML(formatDate(post.published));
+        const url = safeURL(post.url);
 
-            return `
-                <article class="article">
-                    <div class="article-meta">
-                        <span class="article-source">${source}</span>
-                        <span>${date}</span>
-                    </div>
-                    <h3>${title}</h3>
-                    ${url
-                        ? `<a href="${url}" target="_blank" rel="noopener noreferrer">View article ↗</a>`
-                        : ""
-                    }
-                </article>
-            `;
-        }).join("");
+        return `
+          <article class="article">
+            <div class="article-meta">
+              <span class="article-source">${source}</span>
+              <span>·</span>
+              <span>${date}</span>
+            </div>
+            <h3>${title}</h3>
+            ${url ? `<a href="${url}" target="_blank" rel="noopener noreferrer">View article ↗</a>` : ""}
+          </article>
+        `;
+      }).join("");
+
+      loadMoreButton.disabled = visibleCount >= currentPosts.length;
+      loadMoreButton.textContent = visibleCount >= currentPosts.length
+        ? "No More Articles"
+        : "Load More Articles";
+    }
+
+    loadMoreButton.addEventListener("click", () => {
+      visibleCount += PAGE_SIZE;
+      renderArticles();
+    });
+
+    function renderTradingViewChart(ticker) {
+      const container = document.getElementById("tradingview_chart");
+      container.innerHTML = "";
+
+      const widget = document.createElement("div");
+      widget.className = "tradingview-widget-container";
+      widget.style.height = "100%";
+      widget.style.width = "100%";
+
+      const chart = document.createElement("div");
+      chart.className = "tradingview-widget-container__widget";
+      chart.style.height = "calc(100% - 32px)";
+      chart.style.width = "100%";
+      widget.appendChild(chart);
+
+      const attribution = document.createElement("div");
+      attribution.className = "tradingview-widget-copyright";
+      attribution.innerHTML = '<a href="https://www.tradingview.com/" rel="noopener nofollow" target="_blank"><span style="color:#8b909b;font-size:10px">Track all markets on TradingView</span></a>';
+      widget.appendChild(attribution);
+
+      const script = document.createElement("script");
+      script.type = "text/javascript";
+      script.src = "https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js";
+      script.async = true;
+      script.textContent = JSON.stringify({
+        autosize: true,
+        symbol: ticker,
+        interval: "D",
+        timezone: "America/New_York",
+        theme: "dark",
+        style: "1",
+        locale: "en",
+        allow_symbol_change: true,
+        calendar: false,
+        support_host: "https://www.tradingview.com",
+        withdateranges: true,
+        hide_side_toolbar: true,
+        details: false,
+        hotlist: false,
+        save_image: false,
+        studies: []
+      });
+      widget.appendChild(script);
+      container.appendChild(widget);
     }
 
     function formatDate(value) {
-        if (!value) return "Date unavailable";
-
-        const date = new Date(value);
-
-        return Number.isNaN(date.getTime())
-            ? "Date unavailable"
-            : date.toLocaleString();
+      if (!value) return "Date unavailable";
+      const date = new Date(value);
+      return Number.isNaN(date.getTime()) ? "Date unavailable" : date.toLocaleString();
     }
 
     function safeURL(value) {
-        try {
-            const url = new URL(value);
-
-            if (url.protocol === "https:" || url.protocol === "http:") {
-                return escapeHTML(url.href);
-            }
-        } catch (_) {}
-
-        return "";
+      try {
+        const url = new URL(value);
+        if (url.protocol === "https:" || url.protocol === "http:") return escapeHTML(url.href);
+      } catch (_) {}
+      return "";
     }
 
     function escapeHTML(value) {
-        return String(value).replace(/[&<>"']/g, char => ({
-            "&": "&amp;",
-            "<": "&lt;",
-            ">": "&gt;",
-            '"': "&quot;",
-            "'": "&#39;"
-        })[char]);
+      return String(value).replace(/[&<>"']/g, char => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[char]);
     }
-</script>
 
+    function renderTradingViewChart(ticker) {
+        const container = document.getElementById("tradingview_chart");
+        container.innerHTML = "";
+
+        const widget = document.createElement("div");
+        widget.className = "tradingview-widget-container";
+        widget.style.height = "100%";
+        widget.style.width = "100%";
+
+        const chart = document.createElement("div");
+        chart.className = "tradingview-widget-container__widget";
+        chart.style.height = "calc(100% - 32px)";
+        chart.style.width = "100%";
+
+        widget.appendChild(chart);
+
+        const attribution = document.createElement("div");
+        attribution.innerHTML = `
+            <a href="https://www.tradingview.com/"
+            target="_blank"
+            rel="noopener nofollow">
+            <span style="color:#8b909b;font-size:10px">
+                Track all markets on TradingView
+            </span>
+            </a>
+        `;
+
+        widget.appendChild(attribution);
+
+        const script = document.createElement("script");
+
+        script.type = "text/javascript";
+        script.src =
+            "https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js";
+
+        script.async = true;
+
+        script.textContent = JSON.stringify({
+            autosize: true,
+            symbol: ticker,
+            interval: "D",
+            timezone: "America/New_York",
+            theme: "dark",
+            style: "1",
+            locale: "en",
+            allow_symbol_change: true,
+            calendar: false,
+            support_host: "https://www.tradingview.com",
+            withdateranges: true,
+            hide_side_toolbar: true,
+            details: false,
+            hotlist: false,
+            save_image: false,
+            studies: []
+        });
+
+        widget.appendChild(script);
+        container.appendChild(widget);
+        }
+  </script>
 </body>
 </html>
