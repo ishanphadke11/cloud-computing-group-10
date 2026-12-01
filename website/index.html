@@ -319,6 +319,7 @@
       resultsTitle.textContent = `${ticker} headlines`;
       document.getElementById("chartTitle").textContent = `${ticker} Stock Chart`;
       renderTradingViewChart(ticker);
+      renderSentiment(null);
 
       try {
         const response = await fetch(`${API_URL}/sentiment/${encodeURIComponent(ticker)}`);
@@ -334,18 +335,66 @@
 
         resultCount.textContent = `${data.posts_count ?? currentPosts.length} results`;
         renderArticles();
-        if (data.sentiment_status && data.sentiment_status !== "not_implemented") {
-          document.getElementById("sentimentNote").textContent = "Sentiment data returned by API";
+        if (data.sentiment_status === "ok" && currentPosts.length) {
+          renderSentiment(data.sentiment);
         } else {
-          document.getElementById("sentimentNote").textContent = "Sentiment analysis not connected yet";
+          document.getElementById("sentimentNote").textContent = "No sentiment data for this ticker";
         }
       } catch (error) {
         results.innerHTML = `<div class="empty">${escapeHTML(error.message)}</div>`;
         resultCount.textContent = "Error";
+        document.getElementById("sentimentNote").textContent = "Sentiment unavailable";
       } finally {
         button.disabled = false;
         button.textContent = "Search";
       }
+    }
+
+    // score.py labels -> the color classes already in the CSS
+    const LABEL_CLASSES = {
+      bullish: "positive-text",
+      bearish: "negative-text",
+      neutral: "neutral-text"
+    };
+
+    const BAR_COLORS = ["var(--green)", "var(--red)", "var(--yellow)"];
+
+    function renderSentiment(sentiment) {
+      const value = document.getElementById("sentimentValue");
+      const note = document.getElementById("sentimentNote");
+      const bars = document.querySelectorAll(".bar-track span");
+
+      value.className = "summary-value";
+
+      if (!sentiment) {
+        value.textContent = "—";
+        note.textContent = "Loading sentiment...";
+        document.getElementById("positiveLabel").textContent = "Positive —";
+        document.getElementById("negativeLabel").textContent = "Negative —";
+        document.getElementById("neutralLabel").textContent = "Neutral —";
+        bars.forEach(bar => {
+          bar.style.flex = "1";
+          bar.style.background = "";
+        });
+        return;
+      }
+
+      const counts = sentiment.counts;
+      const label = sentiment.label;
+
+      value.textContent = label.charAt(0).toUpperCase() + label.slice(1);
+      value.classList.add(LABEL_CLASSES[label] || "neutral-text");
+      note.textContent = `Average score ${sentiment.score} across ${sentiment.post_count} headlines`;
+
+      document.getElementById("positiveLabel").textContent = `Positive ${counts.bullish}`;
+      document.getElementById("negativeLabel").textContent = `Negative ${counts.bearish}`;
+      document.getElementById("neutralLabel").textContent = `Neutral ${counts.neutral}`;
+
+      // bar widths follow the counts (positive, negative, neutral)
+      [counts.bullish, counts.bearish, counts.neutral].forEach((count, i) => {
+        bars[i].style.flex = String(count);
+        bars[i].style.background = BAR_COLORS[i];
+      });
     }
 
     function renderArticles() {
@@ -361,6 +410,7 @@
         const title = escapeHTML(post.text || "Untitled article");
         const date = escapeHTML(formatDate(post.published));
         const url = safeURL(post.url);
+        const labelClass = LABEL_CLASSES[post.sentiment];
 
         return `
           <article class="article">
@@ -368,6 +418,7 @@
               <span class="article-source">${source}</span>
               <span>·</span>
               <span>${date}</span>
+              ${labelClass ? `<span>·</span><span class="${labelClass}">${post.sentiment}</span>` : ""}
             </div>
             <h3>${title}</h3>
             ${url ? `<a href="${url}" target="_blank" rel="noopener noreferrer">View article ↗</a>` : ""}

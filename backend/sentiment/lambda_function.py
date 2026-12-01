@@ -4,6 +4,8 @@ import logging
 import re
 
 from collectors import collect_all
+from score import label_for, prepare, score_posts
+from storage import save_results
 
 logger = logging.getLogger()
 logger.setLevel(logging.INFO)
@@ -55,13 +57,6 @@ def lambda_handler(event, context):
     try:
         posts = collect_all(ticker)
 
-        return response(200, {
-            "ticker": ticker,
-            "posts_count": len(posts),
-            "sentiment_status": "not_implemented",
-            "posts": posts
-        })
-
     except Exception:
         logger.exception("Failed to collect headlines")
 
@@ -69,3 +64,27 @@ def lambda_handler(event, context):
             "ticker": ticker,
             "error": "Unable to collect headlines"
         })
+
+    # clean up titles, score them with score.py, and label each post
+    posts = prepare(posts)
+    summary = score_posts(posts)
+
+    for post in posts:
+        post["sentiment"] = label_for(post["score"])
+
+    # Saving is a bonus: if it fails we still return the results
+    saved_at = None
+    if posts:
+        try:
+            saved_at = save_results(ticker, summary, posts)
+        except Exception:
+            logger.exception("Failed to save results for %s", ticker)
+
+    return response(200, {
+        "ticker": ticker,
+        "posts_count": len(posts),
+        "sentiment_status": "ok",
+        "sentiment": summary,
+        "saved_at": saved_at,
+        "posts": posts
+    })
