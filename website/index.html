@@ -128,6 +128,27 @@
   padding: 18px;
 }
 
+.history-section { 
+  border-top: 1px solid var(--line); 
+  padding: 18px 0 4px; 
+  margin-top: 4px; 
+}
+
+.history-svg { 
+  width: 100%; 
+  height: auto; 
+  display: block; 
+}
+
+.history-svg text { 
+  fill: var(--muted); 
+  font-size: 10px; 
+}
+
+#historyNote { 
+  margin-top: 6px; 
+}
+
   </style>
 </head>
 <body>
@@ -179,24 +200,29 @@
             </div>
           </div>
         </section>
-
+        <section class="history-section">
+          <div class="chart-header">
+            <h2 class="chart-title">Sentiment history</h2>
+            <span class="muted">Average score per search, newest on the right</span>
+          </div>
+          <div id="historyChart"></div>
+          <div class="muted" id="historyNote">Search for a ticker to see its history.</div>
+        </section>
         <section class="chart-section">
-  <div class="chart-header">
-    <h2 class="chart-title" id="chartTitle">Stock Chart</h2>
-    <span class="muted">Use the chart controls to change time range</span>
-  </div>
-
-  <div id="tradingview_chart" class="tradingview-chart">
-    <div class="chart-loading">
-      Search for a ticker to load its TradingView chart.
-    </div>
-  </div>
-
-  <p class="chart-footnote">
-    Chart provided by TradingView. Market data and delayed quotes depend
-    on the exchange and TradingView plan.
-  </p>
-</section>
+          <div class="chart-header">
+            <h2 class="chart-title" id="chartTitle">Stock Chart</h2>
+            <span class="muted">Use the chart controls to change time range</span>
+          </div>
+          <div id="tradingview_chart" class="tradingview-chart">
+            <div class="chart-loading">
+              Search for a ticker to load its TradingView chart.
+            </div>
+          </div>
+          <p class="chart-footnote">
+            Chart provided by TradingView. Market data and delayed quotes depend
+            on the exchange and TradingView plan.
+          </p>
+        </section>
 
         <section class="results-section">
           <div class="results-header">
@@ -320,6 +346,7 @@
       document.getElementById("chartTitle").textContent = `${ticker} Stock Chart`;
       renderTradingViewChart(ticker);
       renderSentiment(null);
+      clearHistory();
 
       try {
         const response = await fetch(`${API_URL}/sentiment/${encodeURIComponent(ticker)}`);
@@ -335,6 +362,7 @@
 
         resultCount.textContent = `${data.posts_count ?? currentPosts.length} results`;
         renderArticles();
+        loadHistory(ticker);
         if (data.sentiment_status === "ok" && currentPosts.length) {
           renderSentiment(data.sentiment);
         } else {
@@ -395,6 +423,76 @@
         bars[i].style.flex = String(count);
         bars[i].style.background = BAR_COLORS[i];
       });
+    }
+
+        let historyRequestId = 0;
+
+    function clearHistory() {
+      historyRequestId++;
+      document.getElementById("historyChart").innerHTML = "";
+      document.getElementById("historyNote").textContent = "Loading history...";
+    }
+
+    async function loadHistory(ticker) {
+      const requestId = ++historyRequestId;
+      try {
+        const response = await fetch(`${API_URL}/history/${encodeURIComponent(ticker)}`);
+        const data = await response.json();
+        if (requestId !== historyRequestId) return;
+        if (!response.ok) throw new Error(data.error || "History request failed");
+        renderHistory(data.points || []);
+      } catch (error) {
+        if (requestId !== historyRequestId) return;
+        document.getElementById("historyChart").innerHTML = "";
+        document.getElementById("historyNote").textContent = "History unavailable";
+      }
+    }
+
+    function renderHistory(points) {
+      const box = document.getElementById("historyChart");
+      const note = document.getElementById("historyNote");
+      if (!points.length) {
+        box.innerHTML = "";
+        note.textContent = "No saved readings for this ticker yet.";
+        return;
+      }
+
+      const W = 600, H = 170, left = 34, right = 12, top = 10, bottom = 22;
+      const plotW = W - left - right, plotH = H - top - bottom;
+      const colors = { bullish: "var(--green)", bearish: "var(--red)", neutral: "var(--yellow)" };
+      const scoreOf = p => Math.max(-1, Math.min(1, Number(p.average_score) || 0));
+      const xAt = i => points.length === 1 ? left + plotW / 2 : left + (i * plotW) / (points.length - 1);
+      const yAt = s => top + (1 - (s + 1) / 2) * plotH;
+
+      const line = points.length > 1
+        ? `<polyline fill="none" style="stroke:#6f7684" stroke-width="1.5" points="${points.map((p, i) => `${xAt(i).toFixed(1)},${yAt(scoreOf(p)).toFixed(1)}`).join(" ")}"/>`
+        : "";
+
+      const dots = points.map((p, i) => {
+        const label = colors[p.label] ? p.label : "neutral";
+        const tip = `${formatDate(p.timestamp)} · ${label} · score ${scoreOf(p).toFixed(2)}`;
+        return `<circle cx="${xAt(i).toFixed(1)}" cy="${yAt(scoreOf(p)).toFixed(1)}" r="4" style="fill:${colors[label]}"><title>${escapeHTML(tip)}</title></circle>`;
+      }).join("");
+
+      const first = escapeHTML(formatDate(points[0].timestamp));
+      const last = escapeHTML(formatDate(points[points.length - 1].timestamp));
+
+      box.innerHTML = `
+        <svg class="history-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Sentiment score history">
+          <line x1="${left}" x2="${W - right}" y1="${yAt(1)}" y2="${yAt(1)}" style="stroke:#272a31"/>
+          <line x1="${left}" x2="${W - right}" y1="${yAt(0)}" y2="${yAt(0)}" style="stroke:#3a3e48" stroke-dasharray="4 4"/>
+          <line x1="${left}" x2="${W - right}" y1="${yAt(-1)}" y2="${yAt(-1)}" style="stroke:#272a31"/>
+          <text x="${left - 6}" y="${yAt(1) + 3}" text-anchor="end">+1</text>
+          <text x="${left - 6}" y="${yAt(0) + 3}" text-anchor="end">0</text>
+          <text x="${left - 6}" y="${yAt(-1) + 3}" text-anchor="end">-1</text>
+          ${line}${dots}
+          <text x="${left}" y="${H - 6}">${first}</text>
+          <text x="${W - right}" y="${H - 6}" text-anchor="end">${last}</text>
+        </svg>`;
+
+      const latest = points[points.length - 1];
+      note.textContent = `${points.length} reading${points.length === 1 ? "" : "s"} · latest: ${latest.label} (${scoreOf(latest).toFixed(2)})` +
+        (points.length === 1 ? " · search again later to build a trend" : "");
     }
 
     function renderArticles() {

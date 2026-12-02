@@ -113,8 +113,29 @@ class CloudComputingGroup10Stack(Stack):
             integration=integrations.HttpLambdaIntegration(
                 "StockSearchIntegration",
                  stock_search_fn,
-    ),
-)
+            ),
+        )
+        
+        # History: read-only Lambda returning past readings for a ticker
+        history_fn = _lambda.Function(
+            self, "HistoryFunction",
+            runtime=_lambda.Runtime.PYTHON_3_12,
+            handler="handler.lambda_handler",
+            code=_lambda.Code.from_asset("backend/history"),
+            timeout=Duration.seconds(10),
+            memory_size=128,
+            environment={"TABLE_NAME": self.storage.table.table_name},
+        )
+        self.storage.table.grant_read_data(history_fn)
+
+        sentiment_api.add_routes(
+            path="/history/{ticker}",
+            methods=[apigwv2.HttpMethod.GET],
+            integration=integrations.HttpLambdaIntegration(
+                "HistoryIntegration",
+                history_fn,
+            ),
+        )
 
         # display the API URL after deployment
         CfnOutput(
