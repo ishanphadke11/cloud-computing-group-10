@@ -69,15 +69,12 @@ Errors: `400` for an invalid ticker, `405` for anything other than GET, and `502
 
 The sentiment Lambda needs `vaderSentiment`, which is listed in `backend/sentiment/requirements.txt`. CDK installs it into the Lambda package with Docker during `cdk synth` / `cdk deploy`, so Docker has to be running when you deploy from your own machine. GitHub Actions already has Docker.
 
-## Running Locally
+## Running Tests
 
 ```
-pip install -r requirements.txt -r requirements-dev.txt boto3
+pip install -r requirements.txt -r requirements-dev.txt
 python -m pytest
-python local_server.py
 ```
-
-Then open http://localhost:8000. Results aren't saved when running locally, and the stock search dropdown only works once deployed.
 
 ## AWS CDK Project
 
