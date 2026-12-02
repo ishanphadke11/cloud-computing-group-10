@@ -36,6 +36,46 @@ The goal is to collect financial information, analyze the text, and determine wh
 4. Store the results using AWS services.
 5. Display the results on our website dashboard.
 
+## API
+
+`GET /sentiment/{ticker}` (for example `/sentiment/NVDA`)
+
+1. Collects headlines from Google News and Yahoo Finance (`backend/sentiment/collectors/`).
+2. Cleans the titles and scores each one with VADER plus our finance word list (`backend/sentiment/score.py`). Each headline is labeled bullish, bearish or neutral.
+3. Averages the scores into an overall label: 0.15 or higher is bullish, -0.15 or lower is bearish, and anything else is neutral.
+4. Saves the summary to the `sentiment-results` DynamoDB table and the raw headlines to the raw S3 bucket (`backend/sentiment/storage.py`).
+
+Example response:
+
+```json
+{
+  "ticker": "NVDA",
+  "posts_count": 3,
+  "sentiment_status": "ok",
+  "sentiment": {
+    "label": "bullish",
+    "score": 0.2817,
+    "counts": { "bullish": 2, "bearish": 0, "neutral": 1 },
+    "post_count": 3
+  },
+  "saved_at": "2026-12-01T23:00:00Z",
+  "posts": [
+    { "source": "yahoo_finance", "publisher": "Yahoo Finance", "text": "...", "url": "...", "published": "...", "score": 0.6249, "sentiment": "bullish" }
+  ]
+}
+```
+
+Errors: `400` for an invalid ticker, `405` for anything other than GET, and `502` if the headlines can't be collected. If saving to DynamoDB/S3 fails, the API still returns results and `saved_at` is `null`.
+
+The sentiment Lambda needs `vaderSentiment`, which is listed in `backend/sentiment/requirements.txt`. CDK installs it into the Lambda package with Docker during `cdk synth` / `cdk deploy`, so Docker has to be running when you deploy from your own machine. GitHub Actions already has Docker.
+
+## Running Tests
+
+```
+pip install -r requirements.txt -r requirements-dev.txt
+python -m pytest
+```
+
 ## AWS CDK Project
 
 This project uses the **AWS Cloud Development Kit (CDK)** with Python to define and manage the AWS resources needed for the application.

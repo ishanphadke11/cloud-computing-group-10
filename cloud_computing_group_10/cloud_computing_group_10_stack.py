@@ -1,5 +1,6 @@
 
 from aws_cdk import (
+    BundlingOptions,
     Stack,
     CfnOutput,
     Duration,
@@ -48,10 +49,29 @@ class CloudComputingGroup10Stack(Stack):
             self, "SentimentFunction",
             runtime=_lambda.Runtime.PYTHON_3_12,
             handler="lambda_function.lambda_handler",
-            code=_lambda.Code.from_asset("backend/sentiment"),
+            # installs backend/sentiment/requirements.txt (vaderSentiment for score.py)
+            # into the Lambda package. This step runs in Docker.
+            code=_lambda.Code.from_asset(
+                "backend/sentiment",
+                bundling=BundlingOptions(
+                    image=_lambda.Runtime.PYTHON_3_12.bundling_image,
+                    command=[
+                        "bash", "-c",
+                        "pip install -r requirements.txt -t /asset-output && cp -au . /asset-output",
+                    ],
+                ),
+            ),
             timeout=Duration.seconds(30),
             memory_size=256,
+            environment={
+                "TABLE_NAME": self.storage.table.table_name,
+                "RAW_BUCKET": self.storage.raw_bucket.bucket_name,
+            },
         )
+
+        # let the Lambda write results to DynamoDB and raw headlines to S3
+        self.storage.table.grant_write_data(sentiment_fn)
+        self.storage.raw_bucket.grant_put(sentiment_fn)
 
         stock_search_fn = _lambda.Function(
             self, "StockSearchFunction",
