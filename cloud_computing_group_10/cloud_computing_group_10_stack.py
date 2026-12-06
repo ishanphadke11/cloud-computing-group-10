@@ -21,7 +21,7 @@ class CloudComputingGroup10Stack(Stack):
 
         # Existing storage resources: DynamoDB and S3
         self.storage = Storage(self, "Storage")
-        s3deploy.BucketDeployment(
+        website_deployment = s3deploy.BucketDeployment(
             self,
             "DeployWebiste",
             sources=[
@@ -94,6 +94,15 @@ class CloudComputingGroup10Stack(Stack):
                 allow_methods=[apigwv2.CorsHttpMethod.GET],
                 allow_headers=["content-type"],
             ),
+        )
+
+        # Write this deployment's API URL into the site, so a fresh stack
+        # always points at its own API instead of a hardcoded one
+        website_deployment.add_source(
+            s3deploy.Source.data(
+                "config.js",
+                f"window.API_URL = '{sentiment_api.api_endpoint}';",
+            )
         )
 
         # cnnect GET /sentiment/{ticker} to the sentiment Lambda
