@@ -146,7 +146,7 @@ class CloudComputingGroup10Stack(Stack):
             ),
         )
 
-        # ---------- Observability: CloudWatch dashboard and alarm ----------
+        # ---------- Observability: CloudWatch dashboard ----------
         fns = {
             "Sentiment": sentiment_fn,
             "History": history_fn,
@@ -205,15 +205,6 @@ class CloudComputingGroup10Stack(Stack):
                     self.storage.table.metric_consumed_write_capacity_units(period=one_min),
                 ],
             ),
-        )
-
-        cw.Alarm(
-            self, "SentimentErrorsAlarm",
-            metric=sentiment_fn.metric_errors(period=Duration.minutes(5)),
-            threshold=1,
-            evaluation_periods=1,
-            treat_missing_data=cw.TreatMissingData.NOT_BREACHING,
-            alarm_description="Sentiment Lambda is throwing errors",
         )
 
         # display the API URL after deployment
