@@ -177,8 +177,7 @@ cloud-computing-group-10/
 │   │   ├── requirements.txt            # Bundled into the Lambda (vaderSentiment)
 │   │   └── collectors/                 # Google News and Yahoo Finance RSS collectors
 │   ├── history/handler.py              # GET /history/{ticker} handler
-│   ├── stock_search/lambda_function.py # GET /stocks/search handler
-│   └── hello/app.py                    # Placeholder from the initial commit (not deployed)
+│   └── stock_search/lambda_function.py # GET /stocks/search handler
 ├── website/index.html                  # Dashboard UI
 ├── tests/unit/                         # pytest suite
 └── .github/workflows/                  # CI, deploy and destroy workflows
@@ -249,7 +248,6 @@ Deploy runs share a concurrency group, so only one deploy runs at a time. The de
 - Headlines are scored on their titles alone, and VADER is a lexicon model, so sarcasm, context and comparisons ("better buy") aren't understood.
 - The website is served over plain HTTP from S3 website hosting, without CloudFront or HTTPS.
 - The free Alpha Vantage tier is rate limited, so autocomplete can return `429` under heavy typing.
-- The "Stock price movement" field on the dashboard is a placeholder and is not filled in yet.
 
 ## Technologies
 
