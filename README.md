@@ -10,7 +10,7 @@ Built on AWS (Lambda, API Gateway, DynamoDB, S3, CloudWatch) and defined with th
 - **Headline collection**: pulls recent headlines for a ticker from Google News and Yahoo Finance RSS feeds at the same time.
 - **Finance-aware sentiment scoring**: VADER sentiment analysis plus a custom market word list, so words like "surges", "downgraded" or "bankruptcy" score the way a trader would read them.
 - **Bullish, bearish or neutral labels** for each headline and for the ticker overall, with a count breakdown.
-- **Sentiment history**: every lookup is saved, and the dashboard charts past readings for the ticker.
+- **Sentiment history**: every lookup that finds headlines is saved, and the dashboard charts past readings for the ticker.
 - **Price chart**: an embedded TradingView chart for the selected ticker.
 - **Monitoring**: a CloudWatch dashboard tracks API traffic, errors, Lambda duration and DynamoDB usage.
 - **CI/CD**: tests and `cdk synth` run on every pull request; every merge to `main` deploys automatically.
@@ -68,7 +68,7 @@ The logic lives in `backend/sentiment/score.py`.
 
 ## API reference
 
-The base URL is printed as the `SentimentApiUrl` stack output after deployment. All responses are JSON with `Access-Control-Allow-Origin: *`.
+The base URL is printed as the `SentimentApiUrl` stack output after deployment. Responses from the Lambdas are JSON with `Access-Control-Allow-Origin: *`. Only `GET` routes exist, so any other method gets API Gateway's own `404 {"message":"Not Found"}`, which doesn't carry that header.
 
 ### `GET /sentiment/{ticker}`
 
@@ -102,10 +102,9 @@ Collects and scores current headlines, then saves the result.
 
 | Status | When |
 |---|---|
-| `200` | Success. If saving to DynamoDB/S3 fails, results are still returned with `saved_at: null`. An unknown ticker returns `posts_count: 0`. |
+| `200` | Success. If saving to DynamoDB/S3 fails, results are still returned with `saved_at: null`. An unknown ticker returns `posts_count: 0`. So does a lookup where both news feeds fail, because each collector's errors are caught. |
 | `400` | Invalid ticker (must match `^[A-Z0-9][A-Z0-9.-]{0,9}$` after uppercasing) |
-| `405` | Any method other than `GET` or `OPTIONS` |
-| `502` | Headlines could not be collected |
+| `502` | Unexpected failure while collecting headlines (feed errors alone don't trigger it; see the `200` row) |
 
 ### `GET /history/{ticker}?limit=30`
 
@@ -145,7 +144,7 @@ Ticker autocomplete. `q` must be at least 2 characters.
 }
 ```
 
-Errors: `400` if the query is too short, `429` if Alpha Vantage's rate limit is hit, `500` if no API key is configured, `502` for any other provider error.
+Errors: `400` if the query is too short, `429` if Alpha Vantage replies with a notice instead of results (usually its rate limit, but it can also mean an invalid key or a premium-only request), `500` if no API key is configured, `502` for any other provider error.
 
 ## Frontend
 
@@ -193,7 +192,7 @@ cloud-computing-group-10/
 - Node.js 20 and the AWS CDK CLI (`npm install -g aws-cdk`)
 - **Docker**, running. CDK uses it to install `vaderSentiment` into the sentiment Lambda package during `cdk synth` and `cdk deploy`.
 - AWS credentials configured locally (`aws configure` or SSO), with the target account/region bootstrapped once via `cdk bootstrap`
-- An [Alpha Vantage](https://www.alphavantage.co/support/#api-key) API key for ticker autocomplete (optional; without one, search returns `500` but sentiment still works)
+- An [Alpha Vantage](https://www.alphavantage.co/support/#api-key) API key for ticker autocomplete (optional; without one, search returns `500` but sentiment still works). The key is read from your shell when CDK synthesizes the stack, so deploying from your machine without `ALPHAVANTAGE_API_KEY` set clears the key on the deployed search Lambda until the next deploy that has it.
 
 ### Setup
 
@@ -242,11 +241,11 @@ Deploy and destroy authenticate to AWS through GitHub OIDC; no long-lived AWS ke
 - **Variables**: `AWS_ROLE_ARN` (an IAM role that trusts GitHub's OIDC provider for this repo) and `AWS_REGION`
 - **Secret**: `ALPHAVANTAGE_API_KEY`
 
-Deploys share a concurrency group, so only one runs at a time.
+Deploy runs share a concurrency group, so only one deploy runs at a time. The destroy workflow is not in that group, so don't run it while a deploy is in progress.
 
 ## Known limitations
 
-- The ticker check only looks at the format; whether a symbol exists is decided by the Yahoo feed coming back empty.
+- The ticker check only looks at the format; whether a symbol exists is decided by the Yahoo feed coming back empty. If the Yahoo request fails instead, that check is skipped and Google News results are scored on their own.
 - Headlines are scored on their titles alone, and VADER is a lexicon model, so sarcasm, context and comparisons ("better buy") aren't understood.
 - The website is served over plain HTTP from S3 website hosting, without CloudFront or HTTPS.
 - The free Alpha Vantage tier is rate limited, so autocomplete can return `429` under heavy typing.
